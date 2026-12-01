@@ -1,0 +1,85 @@
+name: Deploy to VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the current one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  HEALTH_URL: https://demo-com.rudrax.co.uk/mcp
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          VM_SSH_KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: the connection fails if the VM's identity changes.
+          printf '%s\n' "$VM_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ConnectTimeout=20 "$VM_USER@$VM_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/tct-mcp
+          # The server rewrites data/listings.json after a successful live fetch;
+          # drop that local copy so the pull can fast-forward.
+          sudo -u tctmcp git checkout -- data/listings.json
+          sudo -u tctmcp git pull --ff-only
+          echo "Deployed commit: $(sudo -u tctmcp git log -1 --format='%h %s')"
+          # The venv is owned by the service user, so pip runs as that user.
+          sudo -u tctmcp /opt/tct-mcp/venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
+          sudo systemctl restart tct-mcp
+          sudo systemctl is-active tct-mcp
+          REMOTE
+
+      - name: Verify HTTPS endpoint
+        run: |
+          # Startup fetches listings first (up to ~30s), so retry for up to 2 minutes.
+          body='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"deploy-check","version":"1"}}}'
+          for i in $(seq 1 24); do
+            if out=$(curl -sS --fail --max-time 10 -X POST "$HEALTH_URL" \
+                  -H 'Content-Type: application/json' \
+                  -H 'Accept: application/json, text/event-stream' \
+                  -d "$body") && grep -q '"serverInfo"' <<<"$out"; then
+              echo "OK: $HEALTH_URL responded over valid HTTPS (attempt $i)"
+              exit 0
+            fi
+            echo "Not ready yet (attempt $i), retrying in 5s..."
+            sleep 5
+          done
+          echo "::error::$HEALTH_URL did not respond after deploy"
+          exit 1
+
+      - name: Show service logs on failure
+        if: failure()
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              "$VM_USER@$VM_HOST" 'sudo journalctl -u tct-mcp --no-pager -n 40 -o cat' || true
+
+      - name: Remove SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
