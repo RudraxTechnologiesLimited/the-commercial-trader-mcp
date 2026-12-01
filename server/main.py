@@ -125,9 +125,20 @@ def _card_text(c: dict) -> str:
     return f"[id {c['id']}] {c['title']} — {c['price_label']} — {'; '.join(bits)} — {c['url']}"
 
 
-def _message_result(message: str, **extra) -> CallToolResult:
+# Appended to the text the model reads (not shown in the widget) so ChatGPT
+# doesn't pad results with vehicles from other sources or general knowledge.
+GROUNDING_NOTE = (
+    "Only present the listings returned by this tool. Do not add, invent, or "
+    "supplement with vehicles from other sources or from general knowledge. If "
+    "there are few results, offer to widen the search instead of adding others."
+)
+
+
+def _message_result(message: str, model_note: str | None = None, **extra) -> CallToolResult:
+    """`message` is shown to the user; `model_note` is extra text for the model only."""
+    text = f"{message}\n{model_note}" if model_note else message
     return CallToolResult(
-        content=[TextContent(type="text", text=message)],
+        content=[TextContent(type="text", text=text)],
         structuredContent={"listings": [], "message": message, **extra},
     )
 
@@ -242,6 +253,7 @@ def search_listings(
     if not results:
         return _message_result(
             f"No listings found for {summary}. Try a higher price, a wider area, or fewer filters.",
+            model_note=GROUNDING_NOTE,
             filters=summary,
         )
 
@@ -251,6 +263,7 @@ def search_listings(
         f"{i}. {_card_text(c)}" for i, c in enumerate(cards, 1)
     ]
     lines.append("Use these ids with compare_listings to compare listings side by side.")
+    lines.append(GROUNDING_NOTE)
     return CallToolResult(
         content=[TextContent(type="text", text="\n".join(lines))],
         structuredContent={"listings": cards, "filters": summary},
@@ -334,6 +347,7 @@ def compare_listings(
                      + f"; {c['url']}")
     if note:
         lines.insert(0, note)
+    lines.append(GROUNDING_NOTE)
 
     return CallToolResult(
         content=[TextContent(type="text", text="\n".join(lines))],
