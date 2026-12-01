@@ -1,0 +1,16 @@
+# MCP Python SDK v1 — FastMCP API (mcp.server.fastmcp), as used by the
+# official OpenAI Apps SDK examples. v2 renamed FastMCP to MCPServer. Builds
+# the OpenAI Apps SDK server (tools + text/html+skybridge UI resources).
+mcp<2
+
+# HTTP client for pulling listings from the site API
+httpx==0.29.0
+
+# Data models / validation for listings and filters
+pydantic==2.14.4
+
+# ASGI server for running the MCP server over streamable HTTP
+uvicorn==0.55.0
+
+# Load config (API base URL, keys) from .env
+python-dotenv==1.2.4

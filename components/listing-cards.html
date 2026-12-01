@@ -1,0 +1,184 @@
+<!-- Listing cards widget. Served to ChatGPT as a text/html+skybridge resource.
+     Reads window.openai.toolOutput (the tool's structuredContent), one of:
+       cards:   { listings: [{ id, title, price_label, specs: [[label, value]], distance?, image, url }],
+                  message?: str }
+       compare: { view: "compare", columns: [{ id, image, url, title, price, year, mileage,
+                                               fuel, gearbox, location }], message?: str }
+     Display strings are pre-formatted by the server; "—" means unknown. -->
+<style>
+  :root { color-scheme: light dark; --ct-line: rgba(128,128,128,.28); --ct-soft: rgba(128,128,128,.12);
+          --ct-muted: rgba(128,128,128,.95); --ct-accent: #0b6bcb; }
+  #ct-root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.35; }
+  #ct-root *, #ct-root *::before, #ct-root *::after { box-sizing: border-box; }
+
+  /* ---- cards ---- */
+  .ct-wrap { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 8px; scroll-snap-type: x proximity; }
+  .ct-card { flex: 0 0 248px; min-width: 0; border: 1px solid var(--ct-line); border-radius: 12px; overflow: hidden;
+             display: flex; flex-direction: column; scroll-snap-align: start; }
+  .ct-img, .ct-imgerr { width: 100%; aspect-ratio: 4 / 3; display: block; background: var(--ct-soft); }
+  .ct-img { object-fit: cover; }
+  .ct-imgerr { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--ct-muted); }
+  .ct-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+  .ct-price { font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ct-poa { display: inline-flex; align-items: baseline; gap: 6px; }
+  .ct-poa small { font-size: 11px; font-weight: 500; color: var(--ct-muted); }
+  .ct-title { font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical;
+              -webkit-line-clamp: 2; overflow: hidden; min-height: calc(2 * 1.35em); }
+  .ct-specs { display: grid; grid-template-columns: 0.8fr 1fr 1.2fr; gap: 6px; padding: 6px 0; margin: 0;
+              border-top: 1px solid var(--ct-line); border-bottom: 1px solid var(--ct-line); }
+  .ct-spec { min-width: 0; }
+  .ct-spec dt { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--ct-muted); }
+  .ct-spec dd { margin: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ct-missing { color: var(--ct-muted); }
+  .ct-distance { font-size: 12px; color: var(--ct-muted); }
+  .ct-btn { margin-top: auto; width: 100%; padding: 8px 12px; border-radius: 8px; border: 0; background: var(--ct-accent);
+            color: #fff; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .ct-btn:hover { filter: brightness(1.08); }
+  .ct-msg { font-size: 14px; padding: 12px; color: var(--ct-muted); }
+
+  /* ---- comparison: a fixed-layout table so every row lines up ---- */
+  .ct-cmp { overflow-x: auto; padding: 4px 4px 8px; }
+  .ct-cmp .ct-msg { padding: 2px 2px 10px; font-size: 13px; }
+  .ct-table { border-collapse: separate; border-spacing: 0; table-layout: fixed;
+              border: 1px solid var(--ct-line); border-radius: 12px; overflow: hidden; }
+  .ct-table col.ct-labelcol { width: 84px; }
+  .ct-table col.ct-datacol { width: 220px; }
+  .ct-table th, .ct-table td { padding: 8px 10px; vertical-align: top; text-align: left; font-size: 13px;
+                               border-top: 1px solid var(--ct-line); overflow-wrap: anywhere; }
+  .ct-table tr:first-child > * { border-top: 0; }
+  .ct-table th { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--ct-muted); }
+  .ct-table td + td { border-left: 1px solid var(--ct-line); }
+  .ct-table .ct-img, .ct-table .ct-imgerr { border-radius: 8px; }
+  .ct-table .ct-price { font-size: 16px; }
+  .ct-table .ct-title { -webkit-line-clamp: 3; min-height: 0; }
+</style>
+<div id="ct-root"></div>
+<script type="module">
+  const root = document.getElementById("ct-root");
+  const MISSING = "—";
+
+  function openLink(href) {
+    if (!href) return;
+    if (window.openai?.openExternal) window.openai.openExternal({ href });
+    else window.open(href, "_blank", "noopener");
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  // Value text, muted when unknown.
+  function value(tag, text, className = "") {
+    const v = text == null || text === "" ? MISSING : String(text);
+    return el(tag, (className + (v === MISSING ? " ct-missing" : "")).trim() || null, v);
+  }
+
+  function image(src, alt) {
+    if (!src) return el("div", "ct-imgerr", "No image");
+    const img = el("img", "ct-img");
+    img.alt = alt || "";
+    img.loading = "lazy";
+    img.src = src;
+    img.onerror = () => img.replaceWith(el("div", "ct-imgerr", "Image unavailable"));
+    return img;
+  }
+
+  function price(label) {
+    if (label === "POA") {
+      const p = el("div", "ct-price ct-poa", "POA");
+      p.append(el("small", null, "Price on application"));
+      return p;
+    }
+    return value("div", label, "ct-price");
+  }
+
+  function viewButton(url) {
+    const btn = el("button", "ct-btn", "View listing");
+    btn.type = "button";
+    btn.onclick = () => openLink(url);
+    return btn;
+  }
+
+  // ---- cards ----
+  function card(l) {
+    const c = el("article", "ct-card");
+    const body = el("div", "ct-body");
+    const title = el("div", "ct-title", l.title || "Untitled listing");
+    title.title = l.title || "";
+
+    const specs = el("dl", "ct-specs");
+    for (const [label, val] of l.specs || []) {
+      const s = el("div", "ct-spec");
+      const dd = value("dd", val);
+      dd.title = dd.textContent;
+      s.append(el("dt", null, label), dd);
+      specs.append(s);
+    }
+
+    body.append(price(l.price_label), title, specs);
+    if (l.distance) body.append(el("div", "ct-distance", l.distance));
+    body.append(viewButton(l.url));
+    c.append(image(l.image, l.title), body);
+    return c;
+  }
+
+  // ---- comparison ----
+  const COMPARE_ROWS = [
+    ["", (c) => image(c.image, c.title)],
+    ["Price", (c) => price(c.price)],
+    ["Title", (c) => el("div", "ct-title", c.title || "Untitled listing")],
+    ["Year", (c) => value("span", c.year)],
+    ["Mileage", (c) => value("span", c.mileage)],
+    ["Fuel", (c) => value("span", c.fuel)],
+    ["Gearbox", (c) => value("span", c.gearbox)],
+    ["Location", (c) => value("span", c.location)],
+    ["", (c) => viewButton(c.url)],
+  ];
+
+  function renderCompare(out) {
+    const columns = Array.isArray(out.columns) ? out.columns : [];
+    const wrap = el("div", "ct-cmp");
+    if (out.message) wrap.append(el("div", "ct-msg", out.message));
+    if (columns.length) {
+      const table = el("table", "ct-table");
+      const cols = el("colgroup");
+      cols.append(el("col", "ct-labelcol"));
+      for (const _ of columns) cols.append(el("col", "ct-datacol"));
+      table.append(cols);
+      for (const [label, build] of COMPARE_ROWS) {
+        const tr = el("tr");
+        tr.append(el("th", null, label));
+        for (const c of columns) {
+          const td = el("td");
+          td.append(build(c));
+          tr.append(td);
+        }
+        table.append(tr);
+      }
+      wrap.append(table);
+    }
+    root.className = "";
+    root.replaceChildren(wrap);
+  }
+
+  function render() {
+    const out = window.openai?.toolOutput;
+    if (!out) return;
+    if (out.view === "compare") return renderCompare(out);
+    const listings = Array.isArray(out.listings) ? out.listings : [];
+    if (!listings.length) {
+      root.className = "";
+      root.replaceChildren(el("div", "ct-msg", out.message || "No listings to show."));
+      return;
+    }
+    root.className = "ct-wrap";
+    root.replaceChildren(...listings.map(card));
+  }
+
+  render();
+  // ChatGPT fires this when globals (incl. toolOutput) are set or change.
+  window.addEventListener("openai:set_globals", render, { passive: true });
+</script>
