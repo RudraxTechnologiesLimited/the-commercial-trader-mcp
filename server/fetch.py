@@ -23,8 +23,8 @@ DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "listings.json"
 PER_PAGE = 100
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 
-# How many usable listings to collect per type: (API endpoint, our type label, target).
-TARGETS = [("vans", "van", 200), ("trucks", "truck", 100)]
+# Endpoints to pull in full: (API endpoint, our type label).
+ENDPOINTS = [("vans", "van"), ("trucks", "truck")]
 
 # Vans and trucks name some fields differently.
 MILEAGE_FIELD = {"van": "mileage_miles", "truck": "mileage_in_miles"}
@@ -135,11 +135,13 @@ def normalise(raw: dict[str, Any], kind: str) -> dict[str, Any] | None:
 
 # --- fetching -------------------------------------------------------------
 
-def fetch_type(client: httpx.Client, endpoint: str, kind: str, target: int) -> list[dict[str, Any]]:
-    """Page through one endpoint until `target` usable listings or no more pages."""
+def fetch_type(client: httpx.Client, endpoint: str, kind: str) -> list[dict[str, Any]]:
+    """Page through one endpoint until the API has no more pages."""
     out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    raw_count = 0
     page, total_pages = 1, None
-    while len(out) < target and (total_pages is None or page <= total_pages):
+    while total_pages is None or page <= total_pages:
         resp = client.get(
             f"{API_BASE}/{endpoint}",
             params={"per_page": PER_PAGE, "page": page, "_fields": _FIELDS},
@@ -149,18 +151,25 @@ def fetch_type(client: httpx.Client, endpoint: str, kind: str, target: int) -> l
         records = resp.json()
         if not records:
             break
-        out.extend(n for r in records if (n := normalise(r, kind)))
+        raw_count += len(records)
+        for r in records:
+            n = normalise(r, kind)
+            # Listings added mid-fetch shift the pages, so the same one can appear twice.
+            if n and n["id"] not in seen:
+                seen.add(n["id"])
+                out.append(n)
         log.info("%s page %d/%d -> %d usable so far", endpoint, page, total_pages, len(out))
         page += 1
-    return out[:target]
+    log.info("%s: %d usable of %d fetched", endpoint, len(out), raw_count)
+    return out
 
 
 def fetch_listings() -> list[dict[str, Any]]:
-    """Fetch vans and trucks from the live API. Raises on network/HTTP errors."""
+    """Fetch the full van and truck catalogue from the live API. Raises on network/HTTP errors."""
     listings: list[dict[str, Any]] = []
     with httpx.Client(timeout=TIMEOUT, headers={"User-Agent": "commercialtrader-app/0.1"}) as client:
-        for endpoint, kind, target in TARGETS:
-            listings.extend(fetch_type(client, endpoint, kind, target))
+        for endpoint, kind in ENDPOINTS:
+            listings.extend(fetch_type(client, endpoint, kind))
     return listings
 
 
@@ -194,6 +203,14 @@ def load_listings() -> tuple[list[dict[str, Any]], str]:
         return listings, "cache"
 
 
+def image_hosts(listings: list[dict[str, Any]]) -> list[str]:
+    """Distinct https origins serving listing images (the widget CSP allow-list)."""
+    return sorted(
+        {"https://thecommercialtrader.com"}
+        | {f"https://{urlparse(item['image']).netloc}" for item in listings if item.get("image")}
+    )
+
+
 def count_by_type(listings: list[dict[str, Any]]) -> dict[str, int]:
     counts = {"van": 0, "truck": 0}
     for item in listings:
@@ -202,8 +219,14 @@ def count_by_type(listings: list[dict[str, Any]]) -> dict[str, int]:
 
 
 if __name__ == "__main__":
+    import time
+
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    started = time.monotonic()
     data = fetch_listings()
+    elapsed = time.monotonic() - started
     save_listings(data)
     c = count_by_type(data)
     print(f"Saved {c['van']} vans and {c['truck']} trucks to {DATA_FILE}")
+    print(f"Distinct image hosts: {len(image_hosts(data))}")
+    print(f"Fetch took {elapsed:.1f}s")

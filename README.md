@@ -28,11 +28,11 @@ source venv/bin/activate
 python -m server.main
 ```
 
-Startup fetches about 300 listings from the live site, which takes 10–20 seconds.
-Wait for these lines:
+Startup fetches the full catalogue (about 4,000 listings) from the live site,
+which takes about 1.5–2 minutes. Wait for these lines:
 
 ```
-Loaded 200 vans and 100 trucks (live)
+Loaded 2418 vans and 1568 trucks (live)
 Uvicorn running on http://127.0.0.1:8000
 ```
 
@@ -132,11 +132,12 @@ scripts/
   test_search.py     run example queries against data/listings.json
 ```
 
-- **Data:** `fetch.py` collects 200 vans and 100 trucks. It skips listings with
+- **Data:** `fetch.py` pages through every van and truck on the site. It skips listings with
   no image, a "no image" placeholder, or no price (unless the price is *POA*).
   Truck mileages under 1,000 are treated as unknown, because many sellers enter
   thousands of km. Run `python -m server.fetch` to refresh `data/listings.json`
-  by hand.
+  by hand. A GitHub Actions workflow (`fetch-data.yml`) also refreshes it daily
+  and deploys it to the server.
 - **Location:** distances are measured from about 40 major UK towns and cities
   (see `UK_PLACES` in `search.py`). "near X", "around X", "in X" and "within
   N miles of X" are understood.
@@ -146,10 +147,8 @@ scripts/
 
 ## Known limitations
 
-- Only about 300 of the site's 4,000+ listings are loaded, so narrow searches
-  (e.g. Luton vans near Bristol) can return only one or two results. Raise the
-  targets in `TARGETS` in `fetch.py`. Each extra page of 100 adds about 3
-  seconds to startup.
+- Fetching the full catalogue makes startup slow (about 1.5–2 minutes) when
+  the live site is reachable. Each page of 100 listings takes about 2–3 seconds.
 - Places outside the built-in city list aren't recognised.
 - Images come from many dealer hosts. If a new host appears after the connector
   was last refreshed, its images won't load until you refresh again.

@@ -10,7 +10,6 @@ import logging
 import os
 from pathlib import Path
 from typing import Annotated, Literal
-from urllib.parse import urlparse
 
 import uvicorn
 from mcp.server.fastmcp import FastMCP
@@ -18,7 +17,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 
-from server.fetch import count_by_type, load_listings
+from server.fetch import count_by_type, image_hosts, load_listings
 from server.nlp import CATEGORY_LABELS, VAN_CATEGORY_SLUGS, category_slugs, normalise_fuel, normalise_gearbox, parse_query
 from server.search import SearchFilters, resolve_place, search
 
@@ -63,10 +62,8 @@ mcp = FastMCP(
 # dealer hosts, so the list is built from the data loaded at startup.
 # ChatGPT caches this when the connector is added/refreshed — a host that first
 # appears later won't render until the connector is refreshed.
-_image_hosts = sorted(
-    {"https://thecommercialtrader.com"}
-    | {f"https://{urlparse(item['image']).netloc}" for item in LISTINGS if item.get("image")}
-)
+_image_hosts = image_hosts(LISTINGS)
+print(f"Widget allows images from {len(_image_hosts)} hosts", flush=True)
 
 # redirect_domains lets window.openai.openExternal open listing pages directly.
 WIDGET_META = {
