@@ -1,0 +1,79 @@
+name: Refresh listing data
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # daily, 05:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: fetch-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROBE_URL: https://thecommercialtrader.com/wp-json/geodir/v2/vans?per_page=1&_fields=id
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # to push data/listings.json
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install requirements
+        run: pip install -q --disable-pip-version-check -r requirements.txt
+
+      - name: Check site HTTP status
+        run: |
+          # Same User-Agent as server/fetch.py, so this shows what the fetch will get.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+                   -A 'commercialtrader-app/0.1' "$PROBE_URL" || echo "000")
+          echo "HTTP status from thecommercialtrader.com: $status"
+          echo "### thecommercialtrader.com HTTP status: \`$status\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" = "403" ]; then
+            echo "::warning::thecommercialtrader.com returned 403 Forbidden: the runner looks blocked"
+          elif [ "$status" != "200" ]; then
+            echo "::warning::thecommercialtrader.com returned HTTP $status"
+          fi
+
+      - name: Fetch listings
+        # httpx logs every request with its status line at INFO level.
+        run: python -m server.fetch
+
+      - name: Commit and push if changed
+        id: commit
+        run: |
+          if git diff --quiet -- data/listings.json; then
+            echo "data/listings.json unchanged"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "listings.json: **unchanged**" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/listings.json
+          git commit -q -m "Refresh listing data"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
+          echo "Pushed $(git log -1 --format='%h %s')"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "listings.json: **changed**, pushed $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: fetch
+    if: needs.fetch.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

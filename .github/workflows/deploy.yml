@@ -4,11 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-
-# Never run two deploys at once; a newer push waits for the current one.
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+  # Called by fetch-data.yml after a data refresh (its GITHUB_TOKEN push
+  # does not trigger this workflow on its own).
+  workflow_call:
 
 permissions:
   contents: read
@@ -20,6 +18,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Never run two deploys at once; a newer one waits for the current one.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     steps:
       - name: Configure SSH
         env:
