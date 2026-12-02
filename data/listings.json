@@ -4420,6 +4420,28 @@
   "seller_type": "Dealership"
  },
  {
+  "id": 72966,
+  "type": "van",
+  "title": "2017 FORD RANGER 3.2 TDCI 200 BHP WILDTRAK 4WD AUTO SPORTBACK ( NO VAT ! ) SPORTS BACK | AUTOMATIC | NO VAT TO PAY !",
+  "price": 22989.0,
+  "poa": false,
+  "year": 2017,
+  "mileage": 40000,
+  "fuel": "Diesel",
+  "gearbox": "Automatic",
+  "category": [
+   "pickup-trucks"
+  ],
+  "region": "Yorkshire and the Humber",
+  "city": "Wakefield",
+  "postcode": "WF11 9EJ",
+  "lat": 53.72799951,
+  "lng": -1.265751838,
+  "image": "https://images.clickdealer.co.uk/vehicles/6491/6491490/large1/158667062.jpg",
+  "url": "https://thecommercialtrader.com/vans/2017-ford-ranger3-2-tdci-200-bhp-wildtrak-4wd-auto-sportback-no-vat-sports-back-automatic-no-vat-to-pay/",
+  "seller_type": "Dealership"
+ },
+ {
   "id": 108518,
   "type": "truck",
   "title": "Dropside tipper crane",
