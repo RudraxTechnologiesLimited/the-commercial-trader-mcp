@@ -24,7 +24,7 @@ PER_PAGE = 100
 TIMEOUT = httpx.Timeout(30.0, connect=10.0)
 
 # How many usable listings to collect per type: (API endpoint, our type label, target).
-TARGETS = [("vans", "van", 200), ("trucks", "truck", 100)]
+TARGETS = [("vans", "van", 201), ("trucks", "truck", 100)]
 
 # Vans and trucks name some fields differently.
 MILEAGE_FIELD = {"van": "mileage_miles", "truck": "mileage_in_miles"}
