@@ -37940,6 +37940,28 @@
   "seller_type": "Dealership"
  },
  {
+  "id": 108935,
+  "type": "van",
+  "title": "2025 Maxus Deliver 9 Luton Van with Tail Lift – 45,000 Miles",
+  "price": 28000.0,
+  "poa": false,
+  "year": 2025,
+  "mileage": 44000,
+  "fuel": "Diesel",
+  "gearbox": "Manual",
+  "category": [
+   "used-luton-vans-for-sale"
+  ],
+  "region": "England",
+  "city": "London",
+  "postcode": "KT1 2SZ",
+  "lat": 51.40446,
+  "lng": -0.29697,
+  "image": "https://thecommercialtrader.com/wp-content/uploads/WhatsApp-Image-2026-12-09-at-16.18.45.jpeg",
+  "url": "https://thecommercialtrader.com/vans/2025-maxus-deliver-9-luton-van-with-tail-lift-45000-miles/",
+  "seller_type": "Private Seller"
+ },
+ {
   "id": 98110,
   "type": "van",
   "title": "Cabstar 35.13 NT400 Multitel MS100",
@@ -75077,6 +75099,28 @@
   "seller_type": "Dealership"
  },
  {
+  "id": 108951,
+  "type": "truck",
+  "title": "2000 GALLON TANKER",
+  "price": null,
+  "poa": true,
+  "year": 2017,
+  "mileage": null,
+  "fuel": "Diesel",
+  "gearbox": "Manual",
+  "category": [
+   "tanker-trucks"
+  ],
+  "region": "East Ayrshire",
+  "city": "KILMARNOCK",
+  "postcode": "KA2 0BA",
+  "lat": 55.6002505,
+  "lng": -4.5355919,
+  "image": "https://thecommercialtrader.com/wp-content/uploads/IMG_0911.jpg",
+  "url": "https://thecommercialtrader.com/trucks/2000-gallon-tanker/",
+  "seller_type": "Dealership"
+ },
+ {
   "id": 99476,
   "type": "truck",
   "title": "Volvo FH 500 GT 6x2 Midlift Tractor Unit PTO",
@@ -87681,6 +87725,28 @@
   "image": "https://cromwelltrucks.com/wp-content/uploads/2025/02/DSCF4986-Copy-1024x768.jpg",
   "url": "https://thecommercialtrader.com/trucks/iveco-75-e16-dropside-3/",
   "seller_type": "Dealership"
+ },
+ {
+  "id": 108992,
+  "type": "truck",
+  "title": "2018 - 3000 Gallon Rigid Tanker",
+  "price": null,
+  "poa": true,
+  "year": 2018,
+  "mileage": null,
+  "fuel": "Diesel",
+  "gearbox": "Automatic",
+  "category": [
+   "tanker-trucks"
+  ],
+  "region": "East Ayrshire",
+  "city": "KILMARNOCK",
+  "postcode": "KA2 0BA",
+  "lat": 55.6002505,
+  "lng": -4.5355919,
+  "image": "https://thecommercialtrader.com/wp-content/uploads/WhatsApp-Image-2024-08-19-at-14.08.18_74c06a73.jpg",
+  "url": "https://thecommercialtrader.com/trucks/2018-3000-gallon-rigid-tanker/",
+  "seller_type": "Private Seller"
  },
  {
   "id": 99188,
