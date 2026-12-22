@@ -88211,6 +88211,28 @@
   "seller_type": "Dealership"
  },
  {
+  "id": 110945,
+  "type": "truck",
+  "title": "2017 MAN TGS 18 400 with 5 Stall JK Horsebox",
+  "price": null,
+  "poa": true,
+  "year": 2017,
+  "mileage": null,
+  "fuel": null,
+  "gearbox": null,
+  "category": [
+   "other"
+  ],
+  "region": "County Antrim",
+  "city": "Crumlin",
+  "postcode": "BT294SR",
+  "lat": 54.6274477,
+  "lng": -6.1459,
+  "image": "https://thecommercialtrader.com/wp-content/uploads/2.webp",
+  "url": "https://thecommercialtrader.com/trucks/2017-man-tgs-18-400-with-5-stall-jk-horsebox/",
+  "seller_type": "Private Seller"
+ },
+ {
   "id": 100813,
   "type": "truck",
   "title": "2023 (72) DAF XF 480 FTG Super Space 6X2 Midlift Axle Tractor Unit",
