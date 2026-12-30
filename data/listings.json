@@ -53626,6 +53626,28 @@
   "seller_type": "Private Seller"
  },
  {
+  "id": 111279,
+  "type": "truck",
+  "title": "DAF XF 460 LOW RIDE",
+  "price": 12500.0,
+  "poa": false,
+  "year": 2016,
+  "mileage": null,
+  "fuel": "Diesel",
+  "gearbox": "Manual",
+  "category": [
+   "tractor-trucks"
+  ],
+  "region": "Essex",
+  "city": "Billericay",
+  "postcode": "CM12 0EZ",
+  "lat": 51.6377087,
+  "lng": 0.4008591,
+  "image": "https://thecommercialtrader.com/wp-content/uploads/tempImagehHgjzP.jpg",
+  "url": "https://thecommercialtrader.com/trucks/daf-xf-460-low-ride/",
+  "seller_type": "Private Seller"
+ },
+ {
   "id": 75097,
   "type": "truck",
   "title": "2018 SCANIA P410",
